@@ -3,85 +3,739 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TaskCanvas — タスクをすばやく整理</title>
+  <title>TaskCanvas - Mac用のタスク管理アプリ</title>
+  <meta name="description" content="TaskCanvasは、タスクリストをMacのメニューバー、ウィンドウ、ウィジェットからすばやく確認・整理できるmacOSアプリです。">
+  <meta property="og:title" content="TaskCanvas - Mac用のタスク管理アプリ">
+  <meta property="og:description" content="Macでもっと快適にタスク管理。TaskCanvasはメニューバー常駐、複数リスト、削除済みタスク復元に対応したmacOSアプリです。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://taskcanvas.gadget-mountain.me/">
+  <meta property="og:image" content="https://taskcanvas.gadget-mountain.me/assets/site-main.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/taskcanvas-icon.png">
   <style>
-    :root { color-scheme: light dark; }
+    :root {
+      color-scheme: light;
+      --background: #f8f9fa;
+      --foreground: #202124;
+      --card: #ffffff;
+      --muted: #f1f3f4;
+      --muted-foreground: #5f6368;
+      --border: #dadce0;
+      --primary: #4285f4;
+      --primary-foreground: #ffffff;
+      --accent: #e8f0fe;
+      --blue: #4285f4;
+      --red: #ea4335;
+      --yellow: #fbbc05;
+      --green: #34a853;
+      --shadow: 0 24px 60px -20px rgba(60, 64, 67, 0.35);
+    }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
       margin: 0;
-      color: #1d1d1f;
-      background: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Segoe UI", sans-serif;
+      background: var(--background);
+      color: var(--foreground);
       line-height: 1.7;
+      letter-spacing: 0;
     }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; height: auto; }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(218, 220, 224, 0.72);
+      background: rgba(248, 249, 250, 0.84);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav {
+      width: min(1120px, calc(100% - 32px));
+      min-height: 64px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .logo img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px rgba(66, 133, 244, 0.22);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-links a:not(.download-small) {
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--muted-foreground);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .nav-links a:hover {
+      background: var(--muted);
+      color: var(--foreground);
+    }
+
+    .download-small {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 0 18px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(66, 133, 244, 0.22);
+    }
+
     .hero {
-      text-align: center;
-      padding: 80px 24px 60px;
-      background: linear-gradient(160deg, #f5f5f7 0%, #fff 100%);
+      position: relative;
+      overflow: hidden;
+      padding: 72px 0 40px;
     }
-    .hero h1 { font-size: 44px; font-weight: 700; margin: 0 0 12px; }
-    .hero p { font-size: 20px; color: #6e6e73; margin: 0; }
-    .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
-    section { padding: 48px 0; border-top: 1px solid #e8e8ed; }
-    h2 { font-size: 26px; font-weight: 600; }
-    .modes { display: grid; gap: 24px; }
-    .mode { background: #f5f5f7; border-radius: 14px; padding: 24px; }
-    .mode h3 { margin: 0 0 6px; font-size: 18px; }
-    .mode p { margin: 0; color: #3a3a3c; font-size: 15px; }
-    ul { padding-left: 20px; }
-    li { margin: 6px 0; }
-    footer { text-align: center; padding: 40px 24px; color: #86868b; font-size: 13px; }
-    a { color: #0071e3; text-decoration: none; }
-    a:hover { text-decoration: underline; }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at top, var(--accent) 0%, transparent 55%),
+        radial-gradient(circle at 15% 25%, rgba(66, 133, 244, 0.18), transparent 30%),
+        radial-gradient(circle at 85% 18%, rgba(52, 168, 83, 0.14), transparent 26%);
+      opacity: 0.9;
+    }
+
+    .wrap {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card);
+      padding: 7px 15px;
+      color: var(--muted-foreground);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(60, 64, 67, 0.08);
+    }
+
+    .pill::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--green);
+    }
+
+    h1 {
+      margin: 24px 0 0;
+      font-size: clamp(42px, 7vw, 72px);
+      line-height: 1.05;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    h1 span { color: var(--primary); }
+
+    .lead {
+      max-width: 700px;
+      margin: 22px auto 0;
+      color: var(--muted-foreground);
+      font-size: 18px;
+      line-height: 1.85;
+      text-wrap: pretty;
+    }
+
+    .hero-actions {
+      margin-top: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .app-store {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 12px;
+      background: #202124;
+      color: #fff;
+      padding: 11px 18px;
+      box-shadow: 0 10px 24px rgba(32, 33, 36, 0.18);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .app-store:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .apple-mark {
+      width: 26px;
+      height: 26px;
+      fill: currentColor;
+      flex: 0 0 auto;
+    }
+
+    .store-copy {
+      display: grid;
+      gap: 3px;
+      text-align: left;
+      line-height: 1;
+    }
+
+    .store-copy small {
+      font-size: 11px;
+      opacity: 0.82;
+      font-weight: 700;
+    }
+
+    .store-copy strong {
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .text-link {
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .hero-shot {
+      max-width: 960px;
+      margin: 54px auto 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .section {
+      padding: 88px 0;
+    }
+
+    .section.center { text-align: center; }
+
+    .section-kicker {
+      margin: 0;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 12px auto 0;
+      max-width: 760px;
+      font-size: clamp(30px, 4.2vw, 44px);
+      line-height: 1.18;
+      letter-spacing: 0;
+      text-wrap: balance;
+    }
+
+    .section-lead {
+      max-width: 720px;
+      margin: 16px auto 0;
+      color: var(--muted-foreground);
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 48px;
+    }
+
+    .feature-card {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card);
+      padding: 26px;
+      text-align: left;
+      box-shadow: 0 2px 8px rgba(60, 64, 67, 0.05);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .feature-card:nth-child(1) .feature-icon,
+    .feature-card:nth-child(5) .feature-icon { background: rgba(66, 133, 244, 0.1); color: var(--blue); }
+    .feature-card:nth-child(2) .feature-icon { background: rgba(234, 67, 53, 0.1); color: var(--red); }
+    .feature-card:nth-child(3) .feature-icon { background: rgba(251, 188, 5, 0.16); color: #9a6b00; }
+    .feature-card:nth-child(4) .feature-icon,
+    .feature-card:nth-child(6) .feature-icon { background: rgba(52, 168, 83, 0.1); color: var(--green); }
+
+    .feature-card h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .feature-card p {
+      margin: 10px 0 0;
+      color: var(--muted-foreground);
+      font-size: 15px;
+    }
+
+    .gallery {
+      border-block: 1px solid var(--border);
+      background: rgba(241, 243, 244, 0.6);
+    }
+
+    .shots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      margin-top: 48px;
+    }
+
+    figure {
+      margin: 0;
+      text-align: left;
+    }
+
+    .shot-frame {
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: 0 2px 10px rgba(60, 64, 67, 0.08);
+    }
+
+    .shot-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    figcaption {
+      margin-top: 14px;
+      padding-inline: 4px;
+    }
+
+    figcaption strong {
+      display: block;
+      font-size: 16px;
+    }
+
+    figcaption span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted-foreground);
+      font-size: 14px;
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      max-width: 760px;
+      margin: 40px auto 0;
+      text-align: left;
+    }
+
+    details {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: 0 1px 6px rgba(60, 64, 67, 0.05);
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 17px 20px;
+      font-weight: 800;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    details p {
+      margin: 0;
+      padding: 0 20px 18px;
+      color: var(--muted-foreground);
+      font-size: 15px;
+    }
+
+    .cta {
+      padding: 0 0 88px;
+    }
+
+    .cta-panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      background: var(--primary);
+      padding: 64px 24px;
+      color: var(--primary-foreground);
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(66, 133, 244, 0.22);
+    }
+
+    .cta-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,0.34), transparent 34%),
+        radial-gradient(circle at 80% 80%, rgba(255,255,255,0.22), transparent 36%);
+      opacity: 0.4;
+    }
+
+    .cta-panel > * {
+      position: relative;
+    }
+
+    .cta h2 {
+      color: inherit;
+    }
+
+    .cta p {
+      max-width: 640px;
+      margin: 16px auto 0;
+      color: rgba(255,255,255,0.9);
+      font-size: 17px;
+    }
+
+    .cta .app-store {
+      margin-top: 28px;
+      background: var(--card);
+      color: var(--foreground);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .footer-inner {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 44px 0;
+    }
+
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .footer-copy {
+      max-width: 420px;
+      color: var(--muted-foreground);
+      font-size: 14px;
+    }
+
+    .footer-links {
+      display: grid;
+      gap: 10px;
+      min-width: 160px;
+      font-size: 14px;
+    }
+
+    .footer-links strong {
+      color: var(--foreground);
+    }
+
+    .footer-links a {
+      color: var(--muted-foreground);
+    }
+
+    .disclaimer {
+      border-top: 1px solid var(--border);
+      margin-top: 34px;
+      padding-top: 24px;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      line-height: 1.75;
+    }
+
+    @media (max-width: 900px) {
+      .nav-links a:not(.download-small) { display: none; }
+      .features-grid,
+      .shots {
+        grid-template-columns: 1fr;
+      }
+      .feature-card {
+        padding: 22px;
+      }
+      .hero {
+        padding-top: 52px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .nav,
+      .wrap,
+      .footer-inner {
+        width: min(100% - 24px, 1120px);
+      }
+      .logo span:last-child {
+        font-size: 16px;
+      }
+      h1 {
+        font-size: 42px;
+      }
+      .lead {
+        font-size: 16px;
+      }
+      .hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .app-store,
+      .download-small {
+        width: 100%;
+        justify-content: center;
+      }
+      .section {
+        padding: 66px 0;
+      }
+      .footer-top {
+        flex-direction: column;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="hero">
-    <h1>TaskCanvas</h1>
-    <p>タスクをすばやく整理し、いつでも確認。</p>
-  </div>
+  <header class="header">
+    <nav class="nav" aria-label="メインナビゲーション">
+      <a class="logo" href="/">
+        <img src="assets/taskcanvas-icon.png" alt="">
+        <span>TaskCanvas</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">特徴</a>
+        <a href="#screenshots">画面</a>
+        <a href="#faq">よくある質問</a>
+        <a class="download-small" href="https://apps.apple.com/jp/app/id6781443916?mt=12">ダウンロード</a>
+      </div>
+    </nav>
+  </header>
 
-  <div class="wrap">
-    <section>
-      <h2>3つの表示モード</h2>
-      <div class="modes">
-        <div class="mode">
-          <h3>ウィジェット</h3>
-          <p>デスクトップで、タスクをツリー表示。サブタスクも展開して一目で確認。</p>
+  <main>
+    <section id="download" class="hero">
+      <div class="wrap">
+        <div class="hero-copy">
+          <span class="pill">Mac App Store で配信中</span>
+          <h1>タスクを、<br>Mac で<span>もっと快適</span>に。</h1>
+          <p class="lead">
+            TaskCanvas は、タスクリストを Mac のネイティブアプリで扱える独立した macOS アプリです。メニューバーから素早くタスクを追加・整理し、複数リストの管理も思いのままに。Google アカウントでログインすると、タスクリストを同期できます。
+          </p>
+          <div class="hero-actions">
+            <a class="app-store" href="https://apps.apple.com/jp/app/id6781443916?mt=12" aria-label="Mac App StoreでTaskCanvasを開く">
+              <svg class="apple-mark" viewBox="0 0 384 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+              </svg>
+              <span class="store-copy">
+                <small>ダウンロード</small>
+                <strong>Mac App Store</strong>
+              </span>
+            </a>
+            <a class="text-link" href="#features">主な機能を見る →</a>
+          </div>
         </div>
-        <div class="mode">
-          <h3>メニューバー</h3>
-          <p>アイコンからポップアップを開き、タスクの追加と完了チェックをすばやく実行。</p>
-        </div>
-        <div class="mode">
-          <h3>通常アプリ</h3>
-          <p>リスト切り替え、詳細編集、期限設定、サブタスク作成などフル機能のワークスペース。</p>
+        <div class="hero-shot">
+          <img src="assets/site-main.png" alt="TaskCanvas のメイン画面のイメージ。左側に複数のタスクリスト、右側にチェックボックス付きのタスク一覧を配置している。">
         </div>
       </div>
     </section>
 
-    <section>
-      <h2>主な機能</h2>
-      <ul>
-        <li>Google アカウントでログイン、複数のタスクリストに対応</li>
-        <li>タスクの追加・完了・削除・メモ編集</li>
-        <li>期限（due date）の表示と設定</li>
-        <li>サブタスクの作成</li>
-        <li>完了済みタスクの表示／非表示切り替え</li>
-        <li>フォントサイズや表示項目のカスタマイズ</li>
-        <li>⌘N でタスク追加、⌘R でリフレッシュなどのキーボードショートカット</li>
-      </ul>
+    <section id="features" class="section center">
+      <div class="wrap">
+        <p class="section-kicker">FEATURES</p>
+        <h2>毎日のタスク管理を、心地よく。</h2>
+        <p class="section-lead">使い慣れたタスク管理の流れはそのままに、Mac ならではの快適さを重ねました。</p>
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon">+</div>
+            <h3>素早く追加</h3>
+            <p>メニューバーからすぐに呼び出し、思いついたタスクをその場で入力できます。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">▦</div>
+            <h3>複数リスト管理</h3>
+            <p>仕事・買い物・アイデアなど、用途ごとにリストを分けて見渡せます。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">↕</div>
+            <h3>並び替え</h3>
+            <p>ドラッグ＆ドロップで直感的に整理。優先度の高い順に並べられます。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">↺</div>
+            <h3>削除済みタスクの閲覧・復元</h3>
+            <p>うっかり消したタスクも一覧から確認し、必要なものだけ復元できます。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">▣</div>
+            <h3>メニューバー常駐</h3>
+            <p>作業を中断せず、ワンクリックでタスク確認と完了チェックができます。</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">⟳</div>
+            <h3>アカウント同期</h3>
+            <p>Google アカウントでログインすると、タスクリストの内容と同期します。</p>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <section>
-      <h2>サポート・お問い合わせ</h2>
-      <p>ご質問・不具合のご報告は <a href="mailto:ru.japan.info@gmail.com">ru.japan.info@gmail.com</a> までお願いします。</p>
-      <p><a href="privacy.html">プライバシーポリシー</a> ・ <a href="terms.html">利用規約</a></p>
+    <section id="screenshots" class="section gallery">
+      <div class="wrap center">
+        <p class="section-kicker">SCREENSHOTS</p>
+        <h2>画面イメージ</h2>
+        <p class="section-lead">シンプルで見やすい、Mac になじむネイティブ UI。</p>
+        <div class="shots">
+          <figure>
+            <div class="shot-frame">
+              <img src="assets/site-menubar.png" alt="TaskCanvas のメニューバー画面">
+            </div>
+            <figcaption>
+              <strong>メニューバーからすぐに</strong>
+              <span>メニューバーのアイコンをクリックするだけで、タスクの確認と追加ができます。</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <div class="shot-frame">
+              <img src="assets/site-main.png" alt="TaskCanvas の通常アプリ画面">
+            </div>
+            <figcaption>
+              <strong>通常アプリで整理</strong>
+              <span>タスク、サブタスク、完了済み表示をひとつの画面で確認できます。</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
     </section>
-  </div>
+
+    <section id="faq" class="section center">
+      <div class="wrap">
+        <p class="section-kicker">FAQ</p>
+        <h2>よくある質問</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>TaskCanvas は公式アプリですか？</summary>
+            <p>いいえ。TaskCanvas は独立した開発者が提供するアプリで、Google など外部サービスの提供元とは提携・承認関係はありません。Google アカウントでログインする場合は、Google の認証画面で許可を行います。</p>
+          </details>
+          <details>
+            <summary>利用に料金はかかりますか？</summary>
+            <p>Mac App Store から入手できます。価格や課金の有無については App Store の配信ページをご確認ください。</p>
+          </details>
+          <details>
+            <summary>どうやってタスクを同期しますか？</summary>
+            <p>Google アカウントでログインすると、あなたのタスクリストのタスクが TaskCanvas に読み込まれ、追加・編集・整理した内容が同期されます。</p>
+          </details>
+          <details>
+            <summary>削除したタスクは元に戻せますか？</summary>
+            <p>はい。削除済みタスクの一覧から内容を確認し、必要なものを復元できます。</p>
+          </details>
+          <details>
+            <summary>データはどのように扱われますか？</summary>
+            <p>TaskCanvas はタスクの表示・管理のために必要な範囲でのみ Google Tasks のデータにアクセスします。詳しくはプライバシーポリシーをご確認ください。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="wrap">
+        <div class="cta-panel">
+          <h2>今日のタスクから、はじめよう。</h2>
+          <p>TaskCanvas をダウンロードして、タスク管理を Mac でもっと快適に。</p>
+          <a class="app-store" href="https://apps.apple.com/jp/app/id6781443916?mt=12" aria-label="Mac App StoreでTaskCanvasを開く">
+            <svg class="apple-mark" viewBox="0 0 384 512" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+              <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+            </svg>
+            <span class="store-copy">
+              <small>ダウンロード</small>
+              <strong>Mac App Store</strong>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <footer>
-    © 2026 DAISUKE NAKATA
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <a class="logo" href="/">
+            <img src="assets/taskcanvas-icon.png" alt="">
+            <span>TaskCanvas</span>
+          </a>
+          <p class="footer-copy">タスクリストを Mac のネイティブアプリで快適に使うための macOS アプリです。</p>
+        </div>
+        <nav class="footer-links" aria-label="フッターナビゲーション">
+          <strong>リンク</strong>
+          <a href="#features">特徴</a>
+          <a href="#faq">よくある質問</a>
+          <a href="privacy.html">プライバシーポリシー</a>
+          <a href="terms.html">利用規約</a>
+          <a href="mailto:gadgetdanshi@gmail.com">お問い合わせ</a>
+        </nav>
+      </div>
+      <p class="disclaimer">
+        本アプリ「TaskCanvas」は独立した開発者が提供するアプリです。Google LLC その他いかなるサービス提供者による開発・提供・承認・提携も受けていません。Google アカウントへのログインは Google の認証画面を通じて行います。各社の商標・製品名はそれぞれの権利者に帰属します。
+        <br>© 2026 TaskCanvas. All rights reserved.
+      </p>
+    </div>
   </footer>
 </body>
 </html>
